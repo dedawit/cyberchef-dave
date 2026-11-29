@@ -213,7 +213,7 @@ export function App() {
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-bold tracking-tight text-white">CyberChef-Dave</h1>
               <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                Phase 1 Studio
+                Phase 2 Forensics Studio
               </span>
             </div>
             <p className="text-[11px] text-slate-400">

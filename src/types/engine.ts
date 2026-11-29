@@ -2,6 +2,7 @@ export type OperationCategory =
   | 'Data Encodings'
   | 'Cryptography & Hashes'
   | 'Ciphers & Compression'
+  | 'Forensics & File Analysis'
   | 'Code & Data Formats'
   | 'Text & Extractors';
 

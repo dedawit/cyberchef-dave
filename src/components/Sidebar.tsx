@@ -31,6 +31,7 @@ export function Sidebar({
     'Data Encodings': true,
     'Cryptography & Hashes': true,
     'Ciphers & Compression': true,
+    'Forensics & File Analysis': true,
     'Code & Data Formats': true,
     'Text & Extractors': true,
   });

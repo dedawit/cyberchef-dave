@@ -1,11 +1,13 @@
 import { OperationCategory, OperationDefinition, PresetRecipe } from '../types/engine';
 import { encodingOperations } from './operations/encoding';
 import { cryptoOperations } from './operations/crypto';
+import { forensicsOperations } from './operations/forensics';
 import { textOperations } from './operations/text';
 
 export const ALL_OPERATIONS: OperationDefinition[] = [
   ...encodingOperations,
   ...cryptoOperations,
+  ...forensicsOperations,
   ...textOperations,
 ];
 
@@ -17,11 +19,40 @@ export const CATEGORIES: OperationCategory[] = [
   'Data Encodings',
   'Cryptography & Hashes',
   'Ciphers & Compression',
+  'Forensics & File Analysis',
   'Code & Data Formats',
   'Text & Extractors',
 ];
 
 export const PRESET_RECIPES: PresetRecipe[] = [
+  {
+    id: 'forensics-polyglot-carve',
+    name: 'Forensics: PNG Header + Hidden Embedded ZIP Carve',
+    description:
+      'Detects a PNG image header at offset 0x00 and carves a hidden PKZIP archive embedded inside the binary stream.',
+    sampleInput:
+      '89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52 43 79 62 65 72 43 68 65 66 2d 44 61 76 65 50 4b 03 04 14 00 00 00 08 00 73 65 63 72 65 74 2e 74 78 74',
+    steps: [
+      {
+        operationId: 'detect_file_type',
+        args: { inputFormat: 'hex', deepScan: true },
+      },
+    ],
+  },
+  {
+    id: 'forensics-xor-bruteforce',
+    name: 'Forensics: Single-Byte XOR Key Brute-Forcer',
+    description:
+      'Automatically tests all 255 single-byte XOR keys against an obfuscated hex payload and ranks English plaintext matches.',
+    sampleInput:
+      '01 3b 20 27 30 01 2a 27 24 6f 06 23 34 27 62 04 2d 30 27 2c 31 2b 21 31',
+    steps: [
+      {
+        operationId: 'byte_frequency_xor',
+        args: { inputFormat: 'hex', topCandidates: 5 },
+      },
+    ],
+  },
   {
     id: 'multi-layer-decode',
     name: 'Multi-Layer Payload Unpack (Hex -> Base64 -> JSON)',
@@ -39,7 +70,7 @@ export const PRESET_RECIPES: PresetRecipe[] = [
     name: 'JWT Security Token Inspector',
     description: 'Decodes a JSON Web Token and checks issued/expiration claims.',
     sampleInput:
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImRave-key-01In0.eyJzdWIiOiJ1c2VyXzkwMDEiLCJuYW1lIjoiRGF2ZSBTZWN1cml0eSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTczMjA5OTIwMCwiZXhwIjoxOTg5OTUyMDAwfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImRhdmUta2V5LTAxIn0.eyJzdWIiOiJ1c2VyXzkwMDEiLCJuYW1lIjoiRGF2ZSBTZWN1cml0eSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTczMjA5OTIwMCwiZXhwIjoxOTg5OTUyMDAwfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
     steps: [{ operationId: 'jwt_decode', args: { section: 'full' } }],
   },
   {
@@ -65,27 +96,6 @@ export const PRESET_RECIPES: PresetRecipe[] = [
           keyEncoding: 'utf8',
           outputEncoding: 'base64',
         },
-      },
-    ],
-  },
-  {
-    id: 'ioc-defang-pipeline',
-    name: 'Threat Intel IOC Extractor & Defanger',
-    description: 'Extracts URLs/domains and converts them to safe defanged format for incident reports.',
-    sampleInput:
-      'Phishing callback observed at https://login-update-portal.example.com/auth?id=991 and fallback http://198.51.100.42:8080/gate.php',
-    steps: [
-      {
-        operationId: 'regex_extract',
-        args: {
-          pattern: 'https?://[^\\s"\']+',
-          flags: 'gi',
-          outputFormat: 'lines',
-        },
-      },
-      {
-        operationId: 'defang_ioc',
-        args: { direction: 'defang' },
       },
     ],
   },

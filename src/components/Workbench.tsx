@@ -10,8 +10,11 @@ import {
   GitCompare,
   Trash2,
   Pin,
+  Activity,
 } from 'lucide-react';
 import { StepExecutionSnapshot } from '../types/engine';
+import { HexViewer } from './HexViewer';
+import { EntropyView } from './EntropyView';
 
 interface WorkbenchProps {
   input: string;
@@ -28,29 +31,7 @@ interface WorkbenchProps {
   };
 }
 
-type OutputViewMode = 'text' | 'hex' | 'diff';
-
-function formatHexDump(str: string): string {
-  const bytes = new TextEncoder().encode(str);
-  if (bytes.length === 0) return '(0 bytes)';
-  const lines: string[] = [];
-  const maxBytes = Math.min(bytes.length, 4096);
-  for (let offset = 0; offset < maxBytes; offset += 16) {
-    const slice = bytes.subarray(offset, offset + 16);
-    const hexPart = Array.from(slice)
-      .map((b: number) => b.toString(16).padStart(2, '0'))
-      .join(' ')
-      .padEnd(47, ' ');
-    const asciiPart = Array.from(slice)
-      .map((b: number) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : '.'))
-      .join('');
-    lines.push(`${offset.toString(16).padStart(8, '0')}  ${hexPart}  |${asciiPart}|`);
-  }
-  if (bytes.length > maxBytes) {
-    lines.push(`... (${bytes.length - maxBytes} more bytes truncated in preview)`);
-  }
-  return lines.join('\n');
-}
+type OutputViewMode = 'text' | 'hex' | 'entropy' | 'diff';
 
 export function Workbench({
   input,
@@ -67,6 +48,7 @@ export function Workbench({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const displayedOutput = inspectedStep ? inspectedStep.outputSnapshot : finalOutput;
+  const forensicsTargetData = displayedOutput || input;
 
   const inputStats = useMemo(() => {
     const bytes = new TextEncoder().encode(input).length;
@@ -101,9 +83,28 @@ export function Workbench({
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      onChangeInput(String(reader.result ?? ''));
+      const buffer = reader.result as ArrayBuffer;
+      const bytes = new Uint8Array(buffer);
+      // Detect if file contains binary non-UTF8 / null bytes
+      let nonTextCount = 0;
+      const checkLen = Math.min(bytes.length, 512);
+      for (let i = 0; i < checkLen; i++) {
+        const b = bytes[i];
+        if (b === 0 || (b < 9 && b !== 0) || (b > 13 && b < 32)) {
+          nonTextCount++;
+        }
+      }
+      if (checkLen > 0 && nonTextCount / checkLen > 0.05) {
+        // Binary file: load as space-separated hex bytes for forensics inspection
+        const hexStr = Array.from(bytes)
+          .map((b: number) => b.toString(16).padStart(2, '0'))
+          .join(' ');
+        onChangeInput(hexStr);
+      } else {
+        onChangeInput(new TextDecoder('utf-8', { fatal: false }).decode(bytes));
+      }
     };
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
     e.target.value = '';
   };
 
@@ -151,10 +152,10 @@ export function Workbench({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center gap-1 px-2.5 py-1 rounded text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
-              title="Load file into Input"
+              title="Load text or binary file into Input (binary files automatically convert to Hex)"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>Open File</span>
+              <span>Open File (Text / Binary)</span>
             </button>
             <button
               type="button"
@@ -170,13 +171,13 @@ export function Workbench({
         <textarea
           value={input}
           onChange={(e) => onChangeInput(e.target.value)}
-          placeholder="Paste raw text, Base64, Hex, JWT, JSON, or logs here..."
+          placeholder="Paste raw text, Base64, Hex, JWT, JSON, or open any binary file here..."
           spellCheck={false}
           className="flex-1 w-full p-4 bg-slate-950 text-slate-100 font-mono text-sm leading-relaxed resize-none focus:outline-none"
         />
       </div>
 
-      {/* Bottom Half: OUTPUT Panel */}
+      {/* Bottom Half: OUTPUT & FORENSICS Panel */}
       <div className="flex-1 flex flex-col min-h-0">
         <div className="px-4 py-2.5 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-3">
@@ -206,7 +207,7 @@ export function Workbench({
               </button>
             )}
 
-            {/* View Mode Switcher: Text | Hex | Diff */}
+            {/* View Mode Switcher: Text | Interactive Hex | Entropy & Forensics | Diff */}
             <div className="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 mr-2">
               <button
                 type="button"
@@ -230,7 +231,19 @@ export function Workbench({
                 }`}
               >
                 <Binary className="w-3.5 h-3.5" />
-                <span>Hex Dump</span>
+                <span>Hex Inspector</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('entropy')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                  viewMode === 'entropy'
+                    ? 'bg-cyan-500 text-slate-950'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Activity className="w-3.5 h-3.5" />
+                <span>Entropy & Magic</span>
               </button>
               <button
                 type="button"
@@ -309,11 +322,9 @@ export function Workbench({
             />
           )}
 
-          {viewMode === 'hex' && (
-            <pre className="p-4 font-mono text-xs text-emerald-300 leading-relaxed select-all">
-              {formatHexDump(displayedOutput)}
-            </pre>
-          )}
+          {viewMode === 'hex' && <HexViewer data={forensicsTargetData} />}
+
+          {viewMode === 'entropy' && <EntropyView data={forensicsTargetData} />}
 
           {viewMode === 'diff' && (
             <div className="p-4 font-mono text-xs space-y-1">

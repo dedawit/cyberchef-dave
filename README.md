@@ -22,9 +22,15 @@ Inspired by GCHQ's open-source [CyberChef](https://github.com/gchq/CyberChef), C
   - **Authenticated AES Encryption/Decryption:** `AES-256-GCM` (with authentication tag verification) and `AES-256-CBC`.
   - **Native Compression:** `Gzip`, `Deflate`, and `Brotli` compression and decompression via `node:zlib`.
 
-### 3. Multi-Mode Output Workbench
-- Switch seamlessly between **Raw Text**, **Formatted Hex Dump (Offset + Hex + ASCII)**, and **Side-by-Side Line Diff (Input vs. Output)**.
-- One-click **Use Output as Input**, file upload, clipboard copy, and `.txt` export.
+### 3. Forensics & Binary File Analysis Suite (Phase 2)
+- **Interactive Synchronized Hex Inspector:** Click or hover any byte in the 16-byte Hex grid to highlight the corresponding ASCII character and inspect `Offset (Hex/Dec)`, `Binary (8-bit)`, `Uint8/Int8`, `Uint16 (LE/BE)`, `Uint32 (LE/BE)`, and detected file headers.
+- **Magic Bytes & Embedded File Carving (`Detect File Type`):** Identifies 40+ file signatures (ELF, PE/EXE, Mach-O, Java `.class`, WASM, DEX, PNG, JPEG, GIF, WebP, PDF, ZIP/JAR/APK/DOCX, RAR, 7z, Gzip, SQLite3, PCAP/PCAPNG, EVTX, OpenSSH/PEM keys, etc.) and deep-scans buffers for hidden appended/embedded files (`binwalk`-style).
+- **Shannon Entropy & Randomness Visualizer (`Entropy & Magic` Tab):** Calculates overall Shannon Entropy (`0.000`–`8.000` bits/byte), classifies encryption/compression likelihood, and renders a sliding-window block entropy chart.
+- **Strings Extractor & Single-Byte XOR Brute-Forcer:** Extracts ASCII & UTF-16LE wide strings with byte offsets and IOC filters (URLs, IPs, paths), and automatically brute-forces all 255 single-byte XOR keys ranked by English plaintext frequency.
+
+### 4. Multi-Mode Output Workbench
+- Switch seamlessly between **Raw Text**, **Interactive Hex Inspector**, **Entropy & Magic Visualizer**, and **Side-by-Side Line Diff (Input vs. Output)**.
+- One-click **Use Output as Input**, binary/text file upload, Light/Dark mode toggle, clipboard copy, and `.txt` export.
 
 ---
 
