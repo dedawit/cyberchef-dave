@@ -11,8 +11,10 @@ import {
   Trash2,
   Pin,
   Activity,
+  Wand2,
 } from 'lucide-react';
 import { StepExecutionSnapshot } from '../types/engine';
+import { MagicDetectionResult, MagicDetectedStep, detectMagicChain } from '../engine/magic';
 import { HexViewer } from './HexViewer';
 import { EntropyView } from './EntropyView';
 
@@ -29,6 +31,8 @@ interface WorkbenchProps {
     operationName: string;
     message: string;
   };
+  currentOperationIds?: string[];
+  onApplyMagicChain?: (steps: MagicDetectedStep[]) => void;
 }
 
 type OutputViewMode = 'text' | 'hex' | 'entropy' | 'diff';
@@ -42,10 +46,22 @@ export function Workbench({
   totalDurationMs,
   isRunning,
   activeError,
+  currentOperationIds = [],
+  onApplyMagicChain,
 }: WorkbenchProps) {
   const [viewMode, setViewMode] = useState<OutputViewMode>('text');
   const [copied, setCopied] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const magicResult: MagicDetectionResult | null = useMemo(() => {
+    if (!input.trim()) return null;
+    const detected = detectMagicChain(input);
+    if (!detected) return null;
+    const detectedIds = detected.steps.map((s) => s.operationId).join(',');
+    const currentIds = currentOperationIds.join(',');
+    if (detectedIds === currentIds) return null;
+    return detected;
+  }, [input, currentOperationIds]);
 
   const displayedOutput = inspectedStep ? inspectedStep.outputSnapshot : finalOutput;
   const forensicsTargetData = displayedOutput || input;
@@ -167,6 +183,33 @@ export function Workbench({
             </button>
           </div>
         </div>
+
+        {/* Smart Magic Multi-Layer Chain Detector Banner */}
+        {magicResult && onApplyMagicChain && (
+          <div className="px-4 py-2 bg-cyan-950/35 border-b border-cyan-500/30 flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <Wand2 className="w-4 h-4 text-cyan-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-cyan-300 flex items-center gap-1.5 flex-wrap">
+                  <span>Magic Chain Detected ({magicResult.confidence}):</span>
+                  <span className="font-mono text-[11px] text-slate-100">
+                    {magicResult.steps.map((s) => s.operationName).join(' → ')}
+                  </span>
+                </div>
+                <div className="text-[11px] font-mono text-slate-400 truncate">
+                  Preview: {magicResult.previewOutput}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onApplyMagicChain(magicResult.steps)}
+              className="px-3 py-1 rounded-md bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs shrink-0 transition"
+            >
+              Apply Magic Recipe
+            </button>
+          </div>
+        )}
 
         <textarea
           value={input}

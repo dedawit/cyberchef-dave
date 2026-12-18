@@ -23,5 +23,5 @@ This file tracks architecture decisions, commands, and phase completion status s
 ## Phase Status
 - [x] **Phase 1:** Foundation, Modern 3-Pane UI Shell, Step-by-Step Pipeline Inspector & 28+ Core MVP Operations (Encodings, Node Crypto, Text/Data)
 - [x] **Phase 2:** Forensics & Binary File Analysis Suite (Interactive Hex Dump viewer with offset/byte hover sync & multi-width Data Inspector, Magic Bytes & Embedded File Signature detector, Shannon Entropy analyzer & visual block chart, Strings extractor, Byte frequency & Single-Byte XOR brute-forcer)
-- [ ] **Phase 3:** Smart "Magic" Auto-Detector Banner, `Ctrl+K` Command Palette, Multi-Tab Workspaces, Saved Recipes, and Custom JS Transform step
+- [x] **Phase 3:** Smart "Magic" Multi-Layer Chain Auto-Detector Banner (`Hex -> Base64 -> Base64 -> JSON/JWT`), `Ctrl+K` Command Palette, Multi-Tab Workspaces, Saved Recipes (`localStorage` + JSON export), and Custom JS Transform step
 - [ ] **Phase 4:** Node.js Network & OSINT Operations (DNS Resolver, TLS/SSL Certificate Inspector, CORS-free HTTP Probe, IPv4/IPv6 Subnet Calculator, Defang/Refang) + CLI/REST API runner

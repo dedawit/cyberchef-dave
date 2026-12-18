@@ -465,4 +465,28 @@ export const textOperations: OperationDefinition[] = [
         .replace(/@/g, '[@]');
     },
   },
+  {
+    id: 'custom_js',
+    name: 'Custom JavaScript Transform',
+    category: 'Code & Data Formats',
+    description:
+      'Executes a custom JavaScript function body with `input` in scope (e.g. `return input.split("\\n").filter(Boolean).join(", ");`).',
+    badge: 'Client',
+    args: [
+      {
+        name: 'code',
+        label: 'JS Body (receives `input`)',
+        type: 'text',
+        defaultValue: 'return input.trim();',
+        placeholder: 'return input.toUpperCase();',
+      },
+    ],
+    execute: (input, args) => {
+      const body = String(args.code || 'return input;');
+      const fn = new Function('input', body);
+      const result = fn(input);
+      if (result === undefined || result === null) return '';
+      return typeof result === 'object' ? JSON.stringify(result, null, 2) : String(result);
+    },
+  },
 ];
