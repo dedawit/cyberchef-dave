@@ -106,6 +106,44 @@ function tryFromBase32(input: string): string | null {
   return isMostlyPrintableUtf8(decoded) ? decoded : null;
 }
 
+const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+function tryFromBase58(input: string): string | null {
+  const trimmed = input.trim().replace(/\s+/g, '');
+  if (trimmed.length < 8) return null;
+  if (!/^[1-9A-HJ-NP-Za-km-z]+$/.test(trimmed)) return null;
+  if (/^[a-z]+$/i.test(trimmed) && trimmed.length < 12) return null;
+
+  let zeros = 0;
+  while (zeros < trimmed.length && trimmed[zeros] === '1') zeros++;
+
+  const bytes: number[] = [0];
+  for (let i = zeros; i < trimmed.length; i++) {
+    const val = BASE58_ALPHABET.indexOf(trimmed[i]);
+    if (val === -1) return null;
+    let carry = val;
+    for (let j = 0; j < bytes.length; j++) {
+      carry += bytes[j] * 58;
+      bytes[j] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff);
+      carry >>= 8;
+    }
+  }
+
+  const result = new Uint8Array(zeros + bytes.length);
+  for (let i = 0; i < zeros; i++) result[i] = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    result[zeros + i] = bytes[bytes.length - 1 - i];
+  }
+
+  const decoded = new TextDecoder('utf-8', { fatal: false }).decode(result);
+  if (decoded === trimmed || !isMostlyPrintableUtf8(decoded)) return null;
+  return decoded;
+}
+
 function tryUrlDecode(input: string): string | null {
   if (!/%[0-9a-fA-F]{2}/.test(input)) return null;
   try {
@@ -233,6 +271,19 @@ export function detectMagicChain(input: string, maxDepth = 5): MagicDetectionRes
       steps.push({
         operationId: 'from_base32',
         operationName: 'From Base32',
+        args: {},
+      });
+      continue;
+    }
+
+    // 6. Base58
+    const b58Decoded = tryFromBase58(current);
+    if (b58Decoded && !seen.has(b58Decoded)) {
+      seen.add(b58Decoded);
+      current = b58Decoded;
+      steps.push({
+        operationId: 'from_base58',
+        operationName: 'From Base58',
         args: {},
       });
       continue;

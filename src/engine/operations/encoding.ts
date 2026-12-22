@@ -81,6 +81,66 @@ function base32Decode(input: string): Uint8Array {
   return new Uint8Array(out);
 }
 
+const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+function base58Encode(bytes: Uint8Array): string {
+  if (bytes.length === 0) return '';
+  let zeros = 0;
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
+
+  const digits: number[] = [0];
+  for (let i = zeros; i < bytes.length; i++) {
+    let carry = bytes[i];
+    for (let j = 0; j < digits.length; j++) {
+      carry += digits[j] << 8;
+      digits[j] = carry % 58;
+      carry = (carry / 58) | 0;
+    }
+    while (carry > 0) {
+      digits.push(carry % 58);
+      carry = (carry / 58) | 0;
+    }
+  }
+
+  let output = '1'.repeat(zeros);
+  for (let i = digits.length - 1; i >= 0; i--) {
+    output += BASE58_ALPHABET[digits[i]];
+  }
+  return output;
+}
+
+function base58Decode(input: string): Uint8Array {
+  const clean = input.trim().replace(/\s+/g, '');
+  if (!clean) return new Uint8Array(0);
+  let zeros = 0;
+  while (zeros < clean.length && clean[zeros] === '1') zeros++;
+
+  const bytes: number[] = [0];
+  for (let i = zeros; i < clean.length; i++) {
+    const val = BASE58_ALPHABET.indexOf(clean[i]);
+    if (val === -1) {
+      throw new Error(`Invalid Base58 character '${clean[i]}' at position ${i}`);
+    }
+    let carry = val;
+    for (let j = 0; j < bytes.length; j++) {
+      carry += bytes[j] * 58;
+      bytes[j] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff);
+      carry >>= 8;
+    }
+  }
+
+  const result = new Uint8Array(zeros + bytes.length);
+  for (let i = 0; i < zeros; i++) result[i] = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    result[zeros + i] = bytes[bytes.length - 1 - i];
+  }
+  return result;
+}
+
 export const encodingOperations: OperationDefinition[] = [
   {
     id: 'to_base64',
@@ -301,6 +361,27 @@ export const encodingOperations: OperationDefinition[] = [
     execute: (input) => {
       if (!input.trim()) return '';
       return bytesToUtf8(base32Decode(input));
+    },
+  },
+  {
+    id: 'to_base58',
+    name: 'To Base58',
+    category: 'Data Encodings',
+    description: 'Encodes input bytes using the Bitcoin/IPFS Base58 alphabet (omits 0, O, I, l).',
+    badge: 'Client',
+    args: [],
+    execute: (input) => base58Encode(utf8ToBytes(input)),
+  },
+  {
+    id: 'from_base58',
+    name: 'From Base58',
+    category: 'Data Encodings',
+    description: 'Decodes Bitcoin/IPFS Base58 strings back into UTF-8 text.',
+    badge: 'Client',
+    args: [],
+    execute: (input) => {
+      if (!input.trim()) return '';
+      return bytesToUtf8(base58Decode(input));
     },
   },
   {
